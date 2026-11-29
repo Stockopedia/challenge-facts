@@ -1,5 +1,7 @@
 "use client";
 
+import { runDSL } from "../lib";
+
 import { ChangeEvent, FunctionComponent, useState } from "react";
 
 import styles from "./page.module.css";
@@ -10,7 +12,7 @@ interface DSLExample {
   dsl: string;
 }
 
-const examples: readonly DSLExample[] = [
+export const examples: readonly DSLExample[] = [
   {
     id: "multiply",
     label: "Simple multiplication",
@@ -65,9 +67,31 @@ const examples: readonly DSLExample[] = [
   },
 ];
 
+interface SuccessStatus {
+  type: "SUCCESS";
+  output: number;
+}
+
+interface ErrorStatus {
+  type: "ERROR";
+  message: string;
+}
+
 const Home: FunctionComponent = () => {
   const [expression, setExpression] = useState<string>(examples[0].dsl);
+  const [status, setStatus] = useState<SuccessStatus | ErrorStatus | undefined>();
   const setDsl = (dsl: string) => () => setExpression(dsl);
+
+  const handleRunDSL = () => {
+    try {
+      setStatus({ type: "SUCCESS", output: runDSL(expression) });
+    } catch (error) {
+      setStatus({
+        type: "ERROR",
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  };
 
   return (
     <main className={styles.container}>
@@ -116,13 +140,23 @@ const Home: FunctionComponent = () => {
           }
           rows={8}
         ></textarea>
-        <div className={[styles.message, styles.messageSuccess].join(" ")}>
-          DSL query ran successfully!
-        </div>
-        <div className={[styles.message, styles.messageError].join(" ")}>
-          There is a problem with your DSL query.
-        </div>
-        <button data-testid="run-button" type="button">
+        {status?.type === "SUCCESS" && (
+          <div
+            className={[styles.message, styles.messageSuccess].join(" ")}
+            role="status"
+          >
+            DSL query ran successfully!
+          </div>
+        )}
+        {status?.type === "ERROR" && (
+          <div
+            className={[styles.message, styles.messageError].join(" ")}
+            role="alert"
+          >
+            {status.message}
+          </div>
+        )}
+        <button type="button" onClick={handleRunDSL}>
           Run
         </button>
       </div>
@@ -134,6 +168,7 @@ const Home: FunctionComponent = () => {
           id="dsl-output"
           className={styles.field}
           readOnly
+          value={status?.type === "SUCCESS" ? status.output : ""}
           rows={1}
         ></textarea>
       </div>

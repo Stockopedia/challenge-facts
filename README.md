@@ -115,6 +115,45 @@ operator and attribute names as arguments:
 }
 ```
 
+### Extending the operator registry
+
+Operators are implemented as strategies. To add an operator, create a class implementing
+`OperatorStrategy` from `lib/operators/operatorStrategy.ts`. Give its `operator` property the DSL
+token (for example, `"+"`) and implement `execute(left, right)` with the operation's behavior.
+For example, in `lib/strategies/AdditionStrategy.ts`:
+
+```typescript
+import type { OperatorStrategy } from "../operators/operatorStrategy";
+
+export class AdditionStrategy implements OperatorStrategy {
+  readonly operator = "+";
+
+  execute(left: number, right: number): number {
+    return left + right;
+  }
+}
+```
+
+Then import and add an instance to the `OperatorRegistry` construction in `lib/index.ts`:
+
+```typescript
+const operatorRegistry = new OperatorRegistry([
+  new SubtractionStrategy(),
+  new AdditionStrategy(),
+]);
+```
+
+The interpreter looks up each expression's `fn` in this registry, including for nested
+expressions. Register each operator token only once; duplicate registrations are rejected.
+Results must be finite numbers, so operations such as division should account for invalid results
+(for example, division by zero) or the interpreter will report an invalid numeric result. Add
+focused tests for each strategy and for evaluating it through the DSL.
+
+### Architecture decisions
+
+- [Operator strategies and registry](docs/adr/0001-operator-strategies.md)
+- [Custom DSL validation](docs/adr/0002-custom-dsl-validation.md)
+
 ## Developing
 
 This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
